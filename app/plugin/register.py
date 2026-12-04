@@ -179,6 +179,7 @@ def handle_registration_menu(call: types.CallbackQuery):
 
 @bot.callback_query_handler(func=lambda call: call.data == "registration_confirm")
 def confirm_registration(call: types.CallbackQuery):
+    """Confirm registration, then send the event invitation separately."""
     if not private_callback(call):
         return
     if not User.finish_registration(call.from_user.id):
@@ -186,6 +187,7 @@ def confirm_registration(call: types.CallbackQuery):
         return
     close_button(call)
     bot.send_message(call.message.chat.id, Messages.REGISTRATION_FINISHED)
+    bot.send_message(call.message.chat.id, Messages.REGISTRATION_INVITATION)
 
 
 @bot.callback_query_handler(func=lambda call: (call.data or "").startswith("test_"))
