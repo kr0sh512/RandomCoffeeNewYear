@@ -1,19 +1,8 @@
-from typing import List
-
 from pymongo import ReturnDocument
-from telebot import types
 
-from config import Messages
 from db import DB
 from plugin.bot_instance import bot
 from plugin.roles import admin_ids, is_admin
-
-users_reg: List["User"] = []
-
-
-def confirmed_participants():
-    excluded = set(admin_ids())
-    return [user for user in users_reg if user.user_id not in excluded]
 
 
 class User:
@@ -115,39 +104,6 @@ class User:
     def send_to_participant(user_id, text, **kwargs):
         if not is_admin(user_id):
             bot.send_message(user_id, text, **kwargs)
-
-    @staticmethod
-    def start_shuffle_reg():
-        users_reg.clear()
-        markup = types.InlineKeyboardMarkup()
-        markup.add(types.InlineKeyboardButton("Я тут!", callback_data="shuffle_agree"))
-
-        for user in User.get_all():
-            if user.registered:
-                User.send_to_participant(user.user_id, Messages.MATCHING_START, reply_markup=markup)
-
-    @staticmethod
-    @bot.callback_query_handler(func=lambda call: call.data == "shuffle_agree")
-    def add_user_to_reg(call: types.CallbackQuery):
-        if not call.message or call.message.chat.id != call.from_user.id:
-            return
-        if is_admin(call.from_user.id):
-            bot.answer_callback_query(call.id, "Эта кнопка доступна участникам.")
-            return
-        user = User(call.from_user.id)
-        if not user.registered:
-            bot.answer_callback_query(call.id, "Сначала пройди регистрацию через /start.")
-            return
-        if not any(member.user_id == user.user_id for member in users_reg):
-            users_reg.append(user)
-
-        bot.answer_callback_query(call.id)
-        bot.edit_message_text(
-            "Вы добавлены в список участников! Пожалуйста, подождите, пока все зарегистрируются",
-            call.message.chat.id,
-            call.message.message_id,
-            reply_markup=None,
-        )
 
     def __str__(self):
         return "\n".join(f"{key}: {value}" for key, value in vars(self).items())

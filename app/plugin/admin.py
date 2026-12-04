@@ -12,8 +12,8 @@ from plugin.bot_instance import bot
 from plugin.broadcast import enqueue
 from plugin.export import users_workbook
 from plugin.roles import admins, is_admin
-from plugin.shuffle import Shuffle, already_matched
-from plugin.user import User, confirmed_participants
+from plugin.rounds import open_collection, reroll_round, show_count, start_round
+from plugin.user import User
 
 MOSCOW = ZoneInfo("Europe/Moscow")
 
@@ -365,76 +365,22 @@ class Admin:
     @bot.message_handler(commands=["random"])
     @admin_only
     def random_command(message):
-        already_matched.clear()
-
-        for admin in Admin.get_all_admins():
-            bot.send_message(
-                admin.user_id,
-                "Отправлено приглашение пользователем. В данный момент подтвердило участие 0 человек.\
-                    \n\n/update чтобы узнать, сколько уже подтвердило участие\
-                    \n\n/end_random для завершения регистрации",
-            )
-
-        User.start_shuffle_reg()
-
-        return
+        open_collection(message)
 
     @bot.message_handler(commands=["update"])
     @admin_only
     def update_random_command(message):
-        bot.send_message(
-            message.chat.id,
-            f"Подтвердило участие: {len(confirmed_participants())} человек",
-        )
+        show_count(message)
 
-        return
-
-    @bot.message_handler(commands=["end_random", "random_again"])
+    @bot.message_handler(commands=["end_random"])
     @admin_only
     def end_random_command(message):
-        bot.send_message(message.chat.id, "Регистрация завершена. Ожидайте")
+        start_round(message)
 
-        pairs = Shuffle()
-        for pair in pairs:
-            if pair[1]:
-                User.send_to_participant(
-                    pair[0].user_id,
-                    f"Твоя пара: {escape(pair[1].name or '—')}\n\nНомер парты: {pairs.index(pair) + 1}\n\nХорошего знакомства 🥰",
-                )
-                User.send_to_participant(
-                    pair[1].user_id,
-                    f"Твоя пара: {escape(pair[0].name or '—')}\n\nНомер парты: {pairs.index(pair) + 1}\n\nХорошего знакомства 🥰",
-                )
-            else:
-                User.send_to_participant(
-                    pair[0].user_id,
-                    (
-                        "✨Счастливый билет✨"
-                        "\n\nПодойди к организаторам мероприятия, они подберут идеальную пару для тебя!"
-                    ),
-                )
-
-        with open("pairs.txt", "w") as f:
-            for pair in pairs:
-                if pair[1]:
-                    f.write(
-                        f"Парта {pairs.index(pair) + 1}: {pair[0].name} | {pair[1].name}\n"
-                    )
-                else:
-                    f.write(
-                        f"Парта {pairs.index(pair) + 1}: {pair[0].name} | Нет пары\n"
-                    )
-
-        for admin in Admin.get_all_admins():
-            with open("pairs.txt", "rb") as f:
-                bot.send_document(
-                    admin.user_id,
-                    f,
-                )
-
-        os.remove("pairs.txt")
-
-        return
+    @bot.message_handler(commands=["random_again"])
+    @admin_only
+    def random_again_command(message):
+        reroll_round(message)
 
     @bot.message_handler(commands=["r", "restart"])
     @admin_only
@@ -456,8 +402,10 @@ class AdminMessages:
         "/schedule_message — запланировать рассылку\n"
         "/send_attendance — разослать кнопку «я пришёл»\n"
         "/export_users — выгрузить пользователей в Excel\n\n"
-        "/random - зарандомить людей для 1 тура\n\n"
-        "/random_again - зарандомить людей без повторной регистрации\n\n"
+        "/random — открыть сбор участников и отправить приглашения\n"
+        "/update — количество подтвердивших участие\n"
+        "/end_random — завершить сбор и начать раунд\n"
+        "/random_again — следующий раунд без новых приглашений\n\n"
         "<code>clear_all</code> - удаляет ВСЕХ пользователей для их повторной регистрации\n\n"
         "/restart - перезапуск бота\n\n"
         "/source - исходный код бота на Github"
@@ -467,6 +415,9 @@ class AdminMessages:
     def menu():
         markup = types.InlineKeyboardMarkup(row_width=1)
         markup.add(
+            types.InlineKeyboardButton("Открыть сбор участников", callback_data="round_new"),
+            types.InlineKeyboardButton("Количество участников", callback_data="round_count"),
+            types.InlineKeyboardButton("Следующий раунд", callback_data="round_reroll"),
             types.InlineKeyboardButton("Выгрузить Excel", callback_data="admin_export_users"),
             types.InlineKeyboardButton("Запланировать рассылку", callback_data="admin_schedule_message"),
             types.InlineKeyboardButton("Разослать «я пришёл»", callback_data="admin_send_attendance"),

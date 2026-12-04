@@ -1,20 +1,12 @@
 import random
-from typing import List, Tuple
 
-from plugin.user import User, confirmed_participants
-
-already_matched: List[Tuple[User, User]] = []
+from plugin.user import User
 
 
-def Shuffle() -> List[Tuple[User, User]]:
-    users = confirmed_participants()
+def Shuffle(participants: list[User], previous_pairs: set[frozenset[int]]):
+    users = list(participants)
     random.shuffle(users)
     pairs = []
-    previous = {
-        frozenset((first.user_id, second.user_id))
-        for first, second in already_matched if second is not None
-    }
-
     single = users.pop() if len(users) % 2 else None
 
     def pair_users(prefer, avoid_repeats=True):
@@ -23,7 +15,7 @@ def Shuffle() -> List[Tuple[User, User]]:
             user = users.pop()
             for index, other in enumerate(users):
                 ids = frozenset((user.user_id, other.user_id))
-                if prefer(user, other) and (not avoid_repeats or ids not in previous):
+                if prefer(user, other) and (not avoid_repeats or ids not in previous_pairs):
                     pairs.append((user, users.pop(index)))
                     break
             else:
@@ -36,6 +28,4 @@ def Shuffle() -> List[Tuple[User, User]]:
     pair_users(lambda first, second: True, avoid_repeats=False)
     if single is not None:
         pairs.insert(0, (single, None))
-
-    already_matched.extend(pairs)
     return pairs
