@@ -52,4 +52,15 @@ Telegram-бот для встреч Random Coffee. Он собирает анк�
 2. В корне проекта выполните `mkdir -p .data` и `docker compose up -d`. Для этого способа используется `DB_HOST=mongo`. Если Compose установлен отдельно, команда запуска — `docker-compose up -d`.
 3. Для запуска без Docker установите зависимости командой `python3 -m pip install -r app/requirements.txt`, запустите MongoDB, задайте её хост и порт в `DB_HOST` и `DB_PORT`, затем выполните `cd app && python3 main.py`.
 
+## Проверки
+
+Из корня проекта:
+
+```sh
+python3 -m pip install -r requirements-dev.txt
+python3 -m pytest -q
+```
+
+Регрессионные проверки используют изолированную MongoDB в памяти и перехватывают обращения к Telegram. Настоящий токен, запущенная MongoDB и сетевой доступ к Telegram для них не нужны. Проверяются регистрация и обновление анкеты, обязательный факт, Excel, правила подбора, подтверждения участия, права организаторов, конкурентный запуск и сообщения для обеих ролей.
+
 Основан на [kr0sh512/rc-tgbot](https://github.com/kr0sh512/rc-tgbot).
