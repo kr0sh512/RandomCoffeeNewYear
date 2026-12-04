@@ -12,7 +12,7 @@ def users_workbook():
     sheet = workbook.active
     sheet.title = "Пользователи"
     sheet.append(
-        ("Telegram ID", "ФИО", "Возраст", "Пол", "Факультет", "Курс",
+        ("Telegram ID", "Фамилия и имя", "Возраст", "Пол", "Факультет", "Курс",
          "Согласие на сохранение", "Регистрация завершена", "appearance")
     )
     for cell in sheet[1]:

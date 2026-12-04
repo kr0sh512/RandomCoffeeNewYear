@@ -47,12 +47,12 @@ def advance(message, step, next_step, **fields):
 def start_reg_name(message: types.Message):
     words = normalize("NFC", message.text or "").split()
     name = " ".join(words)
-    if len(words) != 3 or len(name) > 200 or not all(
+    if len(words) != 2 or len(name) > 200 or not all(
         part.isalpha() for word in words for part in re.split(r"[-‐‑'’]", word)
     ):
         ask(
             message,
-            "Введи фамилию, имя и отчество тремя словами. Например, Иванов Иван Иванович.",
+            "Введи фамилию и имя двумя словами. Например, Иванов-Петров Иван.",
             start_reg_name,
         )
     elif advance(message, "name", "age", name=name):
