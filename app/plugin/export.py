@@ -13,7 +13,7 @@ def users_workbook():
     sheet.title = "Пользователи"
     sheet.append(
         ("Telegram ID", "Фамилия и имя", "Возраст", "Пол", "Факультет", "Курс",
-         "Согласие на сохранение", "Регистрация завершена", "appearance")
+         "Интересный факт", "Согласие на сохранение", "Регистрация завершена", "appearance")
     )
     for cell in sheet[1]:
         cell.font = Font(bold=True)
@@ -22,7 +22,7 @@ def users_workbook():
         row = (
             str(user.user_id), user.name, user.age,
             {"man": "Парень", "woman": "Девушка"}.get(user.gender),
-            user.faculty, user.course,
+            user.faculty, user.course, user.interesting_fact,
             {True: "Да", False: "Нет"}.get(user.agree_upload),
             "Да" if user.registered else "Нет", user.appearance,
         )
@@ -35,7 +35,7 @@ def users_workbook():
 
     sheet.freeze_panes = "B2"
     sheet.auto_filter.ref = sheet.dimensions
-    for column, width in zip("ABCDEFGHI", (22, 38, 12, 14, 32, 12, 26, 26, 16)):
+    for column, width in zip("ABCDEFGHIJ", (22, 38, 12, 14, 32, 12, 60, 26, 26, 16)):
         sheet.column_dimensions[column].width = width
 
     output = BytesIO()

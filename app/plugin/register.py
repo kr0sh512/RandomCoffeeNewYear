@@ -10,13 +10,14 @@ from plugin.roles import is_admin
 from plugin.user import User
 
 
-def registration_summary(name, age, gender, faculty, course, agree_upload):
+def registration_summary(name, age, gender, faculty, course, interesting_fact, agree_upload):
     return Messages.REGISTRATION_CONFIRM.format(
         escape(name or "—"),
         age if age is not None else "—",
         {"man": "Парень", "woman": "Девушка"}.get(gender, "—"),
         escape(faculty or "—"),
         course if course is not None else "—",
+        escape(interesting_fact or "—"),
         {True: "Да", False: "Нет"}.get(agree_upload, "—"),
     )
 
@@ -121,7 +122,16 @@ def start_reg_course(message: types.Message):
     if course is None:
         ask(message, "Введи номер курса целым положительным числом.", start_reg_course)
         return
-    if not advance(message, "course", "consent", course=course):
+    if advance(message, "course", "interesting_fact", course=course):
+        ask(message, Messages.ENTER_INTERESTING_FACT, start_reg_interesting_fact)
+
+
+def start_reg_interesting_fact(message: types.Message):
+    interesting_fact = (message.text or "").strip()
+    if not interesting_fact or len(interesting_fact) > 500:
+        ask(message, Messages.ENTER_INTERESTING_FACT, start_reg_interesting_fact)
+        return
+    if not advance(message, "interesting_fact", "consent", interesting_fact=interesting_fact):
         return
 
     markup = types.InlineKeyboardMarkup()
@@ -153,7 +163,7 @@ def start_agree_upload(call: types.CallbackQuery):
         call.message.chat.id,
         registration_summary(
             draft["name"], draft["age"], draft["gender"], draft["faculty"],
-            draft["course"], draft["agree_upload"],
+            draft["course"], draft.get("interesting_fact"), draft["agree_upload"],
         ),
         reply_markup=markup,
     )

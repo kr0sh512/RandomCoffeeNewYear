@@ -28,6 +28,7 @@ class User:
         self.gender = data.get("gender")
         self.faculty = data.get("faculty")
         self.course = data.get("course")
+        self.interesting_fact = data.get("interesting_fact")
         self.agree_upload = data.get("agree_upload")
         self.appearance = data.get("appearance", 0)
         self.registered = data.get("registered", len(data.get("type") or "") == 4)
@@ -91,7 +92,16 @@ class User:
         if data is None:
             return False
         draft = data["registration"]
-        fields = {key: draft[key] for key in ("name", "age", "gender", "faculty", "course", "agree_upload")}
+        required_fields = ("name", "age", "gender", "faculty", "course", "agree_upload")
+        interesting_fact = draft.get("interesting_fact")
+        if (
+            any(key not in draft for key in required_fields)
+            or not isinstance(interesting_fact, str)
+            or not 1 <= len(interesting_fact.strip()) <= 500
+        ):
+            return False
+        fields = {key: draft[key] for key in required_fields}
+        fields["interesting_fact"] = interesting_fact.strip()
         result = cls._db.collection.update_one(
             {"_id": user_id, "registration": draft},
             {"$set": {**fields, "registered": True}, "$unset": {"registration": ""}},

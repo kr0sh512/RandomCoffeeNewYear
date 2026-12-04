@@ -21,6 +21,10 @@ def start_message(message: types.Message):
         return
 
     user = User(user_id)
+    if user.registered and not (user.interesting_fact or "").strip():
+        bot.send_message(user_id, Messages.PROFILE_UPDATE_REQUIRED)
+        begin_registration(message)
+        return
     if user.registered:
         markup = types.InlineKeyboardMarkup()
         markup.add(
@@ -31,7 +35,8 @@ def start_message(message: types.Message):
         bot.send_message(
             user_id,
             registration_summary(
-                user.name, user.age, user.gender, user.faculty, user.course, user.agree_upload,
+                user.name, user.age, user.gender, user.faculty, user.course,
+                user.interesting_fact, user.agree_upload,
             ),
             reply_markup=markup,
         )
